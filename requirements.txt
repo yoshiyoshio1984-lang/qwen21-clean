@@ -24,9 +24,10 @@ diffusers==0.41.0
 transformers==5.24.1
 accelerate==0.34.2
 # FP8-torchao の transformer を読むのに必要。
-# torchao は torch 2.10 とペアの 0.15.0 に固定する。固定しないと新しい
-# torchao（0.18.0 など）が入り、古い torch では import 時に落ちる。
-torchao==0.15.0
+# torchao は 0.18.0 が必要：chatrlabs の FP8 チェックポイントの config には
+# granularity（PerRow）が含まれていて、Float8WeightOnlyConfig に granularity
+# 引数があるのは 0.18.0 だけ（0.15.0〜0.17.0 は読み込み時に ValueError）。
+torchao==0.18.0
 runpod
 safetensors
 Pillow
