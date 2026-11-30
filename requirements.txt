@@ -23,6 +23,10 @@ diffusers==0.41.0
 # 要求し、diffusers 0.41.0 と重なる。
 transformers==5.24.1
 accelerate==0.34.2
+# Turbo LoRA の読み込み（diffusers の load_lora_weights）に必須。
+# これが無いと "PEFT backend is required" で turbo ジョブだけ失敗する
+# （2026-11-30 の RunPod ログで確認）。
+peft>=0.17.0
 # FP8-torchao の transformer を読むのに必要。
 # torchao は 0.18.0 が必要：chatrlabs の FP8 チェックポイントの config には
 # granularity（PerRow）が含まれていて、Float8WeightOnlyConfig に granularity
