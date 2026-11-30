@@ -126,6 +126,8 @@ def handler(event):
         cfg = 1.0
 
     image_b64 = inp.get("image_base64") or inp.get("image")
+    # 2枚合成用（任意）: 2枚目の参照画像。出力サイズは1枚目基準。
+    image2_b64 = inp.get("image2_base64") or inp.get("image_2_base64")
     mode = "qwen21-txt2img"
     kwargs = {
         "prompt": prompt,
@@ -135,13 +137,21 @@ def handler(event):
         "use_kv_cache": True,
         "generator": generator,
     }
+    num_images = 0
     if image_b64:
         mode = "qwen21-edit"
         raw = base64.b64decode(image_b64.split(",", 1)[-1])
         img = Image.open(io.BytesIO(raw)).convert("RGBA")
+        images = [img]
+        num_images = 1
+        if image2_b64:
+            raw2 = base64.b64decode(image2_b64.split(",", 1)[-1])
+            img2 = Image.open(io.BytesIO(raw2)).convert("RGBA")
+            images.append(img2)
+            num_images = 2
         w = _round16(inp.get("width", img.width))
         h = _round16(inp.get("height", img.height))
-        kwargs["image"] = [img]
+        kwargs["image"] = images
         kwargs["width"] = w
         kwargs["height"] = h
         kwargs["output_resolution"] = max(w, h)
@@ -163,6 +173,7 @@ def handler(event):
         "model": f"{TRANSFORMER_REPO}/{TRANSFORMER_SUBFOLDER}",
         "mode": mode,
         "turbo": turbo,
+        "num_images": num_images,
     }
 
 
