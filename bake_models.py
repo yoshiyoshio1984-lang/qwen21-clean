@@ -34,10 +34,14 @@ snapshot_download(
     "Qwen/Qwen-Image-2.1",
     ignore_patterns=["transformer/*"],
 )
-# Turbo LoRA（高速モード用、約671MB）も同梱する
+# Turbo LoRA（高速モード用）も同梱する。4ステップ版が現行デフォルトで、
+# 8ステップ版は環境変数での切り戻し用に残す
 snapshot_download(
     "chatrlabs/Qwen-Image-2.1-Uncensored-Omni-LoRA-v0.1",
-    allow_patterns=["chatrlabs-omni-turbo-8step-fp32.safetensors"],
+    allow_patterns=[
+        "chatrlabs-omni-turbo-4step-fp32.safetensors",
+        "chatrlabs-omni-turbo-8step-fp32.safetensors",
+    ],
 )
 
 # 同梱できたか、その場で検証する

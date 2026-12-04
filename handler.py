@@ -29,7 +29,10 @@ TRANSFORMER_SUBFOLDER = os.environ.get(
     "TRANSFORMER_SUBFOLDER", "qwen-image-2.1-step90000-FP8-torchao"
 )
 
-# Turbo LoRA（chatrlabs 公式、高速化用）: 8ステップ / CFG 1.0 で使う。
+# Turbo LoRA（chatrlabs 公式、高速化用）: 4ステップ / CFG 1.0 で使う。
+# 2026-12-05: 8ステップ版から4ステップ版（2026-11-30 公式リリース）に切替。
+# 8ステップ版もイメージに同梱したままなので、戻す場合は環境変数
+# TURBO_LORA_FILE=chatrlabs-omni-turbo-8step-fp32.safetensors で戻せる。
 # 本体チェックポイントと同じ提供元で、FP8 (torchao) ビルドへの
 # load_lora_weights が公式例で確認されている。量子化済み重みへは
 # fuse（マージ）せず、アダプタとして着脱する。
@@ -37,9 +40,9 @@ TURBO_LORA_REPO = os.environ.get(
     "TURBO_LORA_REPO", "chatrlabs/Qwen-Image-2.1-Uncensored-Omni-LoRA-v0.1"
 )
 TURBO_LORA_FILE = os.environ.get(
-    "TURBO_LORA_FILE", "chatrlabs-omni-turbo-8step-fp32.safetensors"
+    "TURBO_LORA_FILE", "chatrlabs-omni-turbo-4step-fp32.safetensors"
 )
-TURBO_STEPS = 8
+TURBO_STEPS = 4
 
 _pipe = None
 _turbo_loaded = False
@@ -117,7 +120,7 @@ def handler(event):
 
     pipe = _get_pipe()
 
-    # 高速モード: Turbo LoRA を有効化し、推奨の 8ステップ / CFG 1.0 を
+    # 高速モード: Turbo LoRA を有効化し、推奨の 4ステップ / CFG 1.0 を
     # 強制する（CFG 1.0 ではネガティブプロンプトは効かない）。
     turbo = bool(inp.get("turbo", False))
     _set_turbo(pipe, turbo)
