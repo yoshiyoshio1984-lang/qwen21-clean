@@ -63,7 +63,7 @@ def _set_turbo(pipe, on):
             print("Turbo LoRA loaded.", flush=True)
         pipe.set_adapters(["turbo"], adapter_weights=[1.0])
     elif _turbo_loaded:
-        pipe.set_adapters([])
+        pipe.set_adapters(["turbo"], adapter_weights=[0.0])
 
 
 def _get_pipe():
