@@ -44,6 +44,12 @@ snapshot_download(
     ],
 )
 
+# Texture-Fix VAE（任意・フラグON時のみ使用）も同梱する
+snapshot_download(
+    "madebyollin/texture-fix-vae-for-qwen-image-2.1",
+    allow_patterns=["config.json", "diffusion_pytorch_model.safetensors"],
+)
+
 # 同梱できたか、その場で検証する
 total = 0
 for root, _dirs, files in os.walk("/opt/hf-cache"):

@@ -18,7 +18,11 @@ import os
 
 import runpod
 import torch
-from diffusers import QwenImage21Pipeline, QwenImage21Transformer2DModel
+from diffusers import (
+    AutoencoderKLQwenImage21,
+    QwenImage21Pipeline,
+    QwenImage21Transformer2DModel,
+)
 from PIL import Image
 
 BASE_MODEL_ID = os.environ.get("BASE_MODEL_ID", "Qwen/Qwen-Image-2.1")
@@ -44,8 +48,17 @@ TURBO_LORA_FILE = os.environ.get(
 )
 TURBO_STEPS = 4
 
+# Texture-Fix VAE（任意）: madebyollin による Qwen-Image-2.1 VAE の
+# 微調整版。市松模様状の質感ノイズを減らす。入力フラグ
+# texture_fix_vae=true の時だけ差し替え、OFF は現行 VAE のまま。
+TEXTURE_FIX_VAE_REPO = os.environ.get(
+    "TEXTURE_FIX_VAE_REPO", "madebyollin/texture-fix-vae-for-qwen-image-2.1"
+)
+
 _pipe = None
 _turbo_loaded = False
+_orig_vae = None
+_texture_vae = None
 
 
 def _set_turbo(pipe, on):
@@ -64,6 +77,32 @@ def _set_turbo(pipe, on):
         pipe.set_adapters(["turbo"], adapter_weights=[1.0])
     elif _turbo_loaded:
         pipe.set_adapters(["turbo"], adapter_weights=[0.0])
+
+
+def _set_texture_fix_vae(pipe, on):
+    """Texture-Fix VAE の有効/無効を切り替える（初回のみ読み込む）。
+
+    enable_model_cpu_offload のフックは元の VAE に付いたままなので、
+    差し替え時は Texture-Fix VAE を GPU に常駐させ（bf16 で約0.7GB）、
+    OFF に戻す時に CPU へ戻して VRAM を空ける。
+    """
+    global _orig_vae, _texture_vae
+    if _orig_vae is None:
+        _orig_vae = pipe.vae
+    if on:
+        if _texture_vae is None:
+            print(f"Loading Texture-Fix VAE {TEXTURE_FIX_VAE_REPO} ...", flush=True)
+            _texture_vae = AutoencoderKLQwenImage21.from_pretrained(
+                TEXTURE_FIX_VAE_REPO,
+                torch_dtype=torch.bfloat16,
+            )
+            print("Texture-Fix VAE loaded.", flush=True)
+        pipe.vae = _texture_vae.to("cuda")
+    else:
+        pipe.vae = _orig_vae
+        if _texture_vae is not None:
+            _texture_vae.to("cpu")
+            torch.cuda.empty_cache()
 
 
 def _get_pipe():
@@ -124,6 +163,8 @@ def handler(event):
     # 強制する（CFG 1.0 ではネガティブプロンプトは効かない）。
     turbo = bool(inp.get("turbo", False))
     _set_turbo(pipe, turbo)
+    texture_fix_vae = bool(inp.get("texture_fix_vae", False))
+    _set_texture_fix_vae(pipe, texture_fix_vae)
     if turbo:
         steps = TURBO_STEPS
         cfg = 1.0
@@ -176,6 +217,7 @@ def handler(event):
         "model": f"{TRANSFORMER_REPO}/{TRANSFORMER_SUBFOLDER}",
         "mode": mode,
         "turbo": turbo,
+        "texture_fix_vae": texture_fix_vae,
         "num_images": num_images,
     }
 
